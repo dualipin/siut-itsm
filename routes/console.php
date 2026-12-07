@@ -8,14 +8,20 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('queue:work --stop-when-empty --max-time=50')
+Schedule::call(fn (): bool => Artisan::call('queue:work', [
+    '--stop-when-empty' => true,
+    '--max-time' => 50,
+]) === 0)
+    ->name('queue-work')
     ->everyMinute()
-    ->withoutOverlapping();
+    ->withoutOverlapping(5);
 
-Schedule::command('birthday:send-greetings')
+Schedule::call(fn (): bool => Artisan::call('birthday:send-greetings') === 0)
+    ->name('birthday-send-greetings')
     ->dailyAt('08:00')
-    ->withoutOverlapping();
+    ->withoutOverlapping(60);
 
-Schedule::command('registration:purge-temp')
+Schedule::call(fn (): bool => Artisan::call('registration:purge-temp') === 0)
+    ->name('registration-purge-temp')
     ->hourly()
-    ->withoutOverlapping();
+    ->withoutOverlapping(30);
