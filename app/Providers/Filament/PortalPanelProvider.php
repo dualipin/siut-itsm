@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\RequestPasswordReset;
+use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Pages\Profile;
 use App\Filament\Widgets\DirectivaAccountWidget;
 use App\Filament\Widgets\QrGeneratorWidget;
@@ -47,6 +49,7 @@ class PortalPanelProvider extends PanelProvider
             ->darkMode(false)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login(Login::class)
+            ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
             ->databaseNotifications()
             ->profile(Profile::class, isSimple: false)
             ->navigationItems([

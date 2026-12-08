@@ -10,6 +10,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Override;
@@ -42,12 +43,12 @@ class Login extends AuthUiEnhancerLogin
     {
         return TextInput::make('password')
             ->label('Contraseña')
+            ->hint(filament()->hasPasswordReset() ? new HtmlString(Blade::render('<x-filament::link :href="filament()->getRequestPasswordResetUrl()" tabindex="-1">¿Olvidaste tu contraseña?</x-filament::link>')) : null)
             ->placeholder('Ingresa tu contraseña')
             ->prefixIcon('heroicon-m-lock-closed')
             ->password()
             ->revealable()
             ->required()
-            ->maxLength(18)
             ->autocomplete('current-password');
     }
 
