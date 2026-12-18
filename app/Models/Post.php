@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -30,6 +31,50 @@ class Post extends Model implements HasMedia
         'type' => PostType::class,
         'expires_at' => 'date',
     ];
+
+    /**
+     * Boot model to automatically ensure a unique slug when creating a post.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Post $post): void {
+            if (blank($post->slug)) {
+                $post->slug = static::generateUniqueSlug($post->title);
+
+                return;
+            }
+
+            if (static::query()->where('slug', $post->slug)->exists()) {
+                $post->slug = static::generateUniqueSlug($post->slug);
+            }
+        });
+    }
+
+    /**
+     * Generate a unique URL-friendly slug from the given title.
+     */
+    public static function generateUniqueSlug(?string $title, ?int $ignoreId = null): string
+    {
+        $baseSlug = Str::slug($title ?? '');
+
+        if ($baseSlug === '') {
+            $baseSlug = 'publicacion';
+        }
+
+        $baseSlug = rtrim(substr($baseSlug, 0, 240), '-') ?: 'publicacion';
+        $slug = $baseSlug;
+        $count = 1;
+
+        while (static::query()
+            ->where('slug', $slug)
+            ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
+            ->exists()) {
+            $slug = "{$baseSlug}-{$count}";
+            $count++;
+        }
+
+        return $slug;
+    }
 
     /**
      * Get the author that owns the post.

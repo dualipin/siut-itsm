@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Posts\Schemas;
 
 use App\Enums\PostType;
+use App\Models\Post;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\RichEditor;
@@ -11,7 +12,6 @@ use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Str;
 
 class PostForm
 {
@@ -30,11 +30,17 @@ class PostForm
                     ->label('Título de la Publicación')
                     ->required()
                     ->live(onBlur: true)
-                    ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', Str::slug($state))),
+                    ->afterStateUpdated(function (Set $set, ?string $state, string $operation): void {
+                        if ($operation === 'create') {
+                            $set('slug', filled($state) ? Post::generateUniqueSlug($state) : null);
+                        }
+                    }),
                 TextInput::make('slug')
                     ->label('Identificador URL (Slug)')
                     ->disabled()
-                    ->required(),
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                    ->maxLength(255)
+                    ->helperText('Se genera automáticamente a partir del título.'),
                 RichEditor::make('content')
                     ->label('Contenido de la Publicación')
                     ->required()
