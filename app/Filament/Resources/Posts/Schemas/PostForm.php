@@ -70,6 +70,7 @@ class PostForm
                     ->reorderable()
                     ->downloadable()
                     ->openable()
+                    ->helperText('Las imágenes y videos adjuntos se mostrarán automáticamente en formato galería tipo Pinterest. Los documentos (PDF, Word, Excel, etc.) aparecerán como archivos descargables.')
                     ->columnSpanFull(),
             ]);
     }

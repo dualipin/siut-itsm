@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PostType;
 use App\Models\Post;
+use App\Services\PostAttachmentGalleryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -11,6 +12,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PublicationController extends Controller
 {
+    public function __construct(
+        protected readonly PostAttachmentGalleryService $attachmentGalleryService,
+    ) {}
+
     /**
      * Display a paginated listing of all active publications, with optional search and type filtering.
      */
@@ -112,9 +117,13 @@ class PublicationController extends Controller
             ->take(3)
             ->get();
 
+        $partitionedAttachments = $this->attachmentGalleryService->partitionForPost($post);
+
         return view('landing.publications.show', [
             'post' => $post,
             'postType' => $postType,
+            'galleryItems' => $partitionedAttachments['gallery'],
+            'documentAttachments' => $partitionedAttachments['documents'],
             'relatedPosts' => $relatedPosts,
             'syndicate' => config('syndicate'),
         ]);

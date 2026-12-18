@@ -86,12 +86,56 @@
             </div>
         </div>
 
-        <!-- Archivos Adjuntos Descargables -->
-        @php
-            $attachments = $post->media->where('collection_name', 'attachments');
-        @endphp
+        @if(! empty($galleryItems))
+            <!-- Galería Multimedia tipo Pinterest (Imágenes y Videos) -->
+            <x-island component="publications/media-gallery" :props="['items' => $galleryItems]" client="load">
+                <section aria-label="Galería multimedia de la publicación" class="mb-12 bg-base-200/40 rounded-3xl p-5 sm:p-8 border border-base-300/80 animate-fade-in-up">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                            <i class="bi bi-images text-xl" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-base-content">Galería Multimedia</h2>
+                            <p class="text-xs text-base-content/65">
+                                {{ count($galleryItems) }} {{ count($galleryItems) === 1 ? 'elemento multimedia' : 'elementos multimedia' }}
+                            </p>
+                        </div>
+                    </div>
 
-        @if($attachments->isNotEmpty())
+                    <div class="{{ count($galleryItems) === 1 ? 'max-w-2xl mx-auto' : (count($galleryItems) === 2 ? 'columns-1 sm:columns-2 gap-4' : 'columns-1 sm:columns-2 lg:columns-3 gap-4') }}">
+                        @foreach($galleryItems as $item)
+                            <article class="break-inside-avoid mb-4 overflow-hidden rounded-2xl bg-base-100 border border-base-300/80 shadow-xs">
+                                @if($item['kind'] === 'image')
+                                    <img src="{{ $item['url'] }}"
+                                         alt="{{ $item['name'] ?: $item['file_name'] }}"
+                                         loading="lazy"
+                                         class="w-full h-auto block" />
+                                @else
+                                    <video src="{{ $item['url'] }}#t=0.001"
+                                           controls
+                                           preload="metadata"
+                                           playsinline
+                                           class="w-full h-auto block bg-neutral/90"></video>
+                                @endif
+                                <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 border-t border-base-200 text-xs">
+                                    <span class="font-medium text-base-content truncate" title="{{ $item['file_name'] }}">
+                                        {{ $item['file_name'] }}
+                                    </span>
+                                    <a href="{{ $item['download_url'] }}"
+                                       class="btn btn-xs btn-ghost text-primary shrink-0 gap-1">
+                                        <i class="bi bi-download" aria-hidden="true"></i>
+                                        <span>Descargar</span>
+                                    </a>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                </section>
+            </x-island>
+        @endif
+
+        <!-- Archivos Adjuntos Descargables (Documentos) -->
+        @if($documentAttachments->isNotEmpty())
             <div class="mb-12 bg-base-200/50 rounded-3xl p-6 sm:p-8 border border-base-300/80 animate-fade-in-up">
                 <div class="flex items-center gap-3 mb-6">
                     <div class="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
@@ -104,7 +148,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    @foreach($attachments as $attachment)
+                    @foreach($documentAttachments as $attachment)
                         <div class="flex items-center justify-between p-4 bg-base-100 rounded-2xl border border-base-300 hover:border-primary/50 transition-all shadow-xs group">
                             <div class="flex items-center gap-3 min-w-0 pr-3">
                                 <div class="w-10 h-10 rounded-xl bg-base-200 flex items-center justify-center text-primary shrink-0 group-hover:scale-110 transition-transform">

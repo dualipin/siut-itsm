@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Enums\PostType;
 use App\Models\Post;
+use App\Services\PostAttachmentGalleryService;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -51,10 +52,25 @@ class AgremiadoAnnouncementsWidget extends Widget implements HasActions, HasSche
 
                 return ($post->type?->getLabel() ?? 'Comunicado').' · Publicado el '.$post->created_at->translatedFormat('d \d\e F \d\e Y');
             })
-            ->modalContent(fn (array $arguments): View => view('filament.widgets.partials.announcement-modal', [
-                'post' => $this->resolveAnnouncement($arguments['post'] ?? null),
-            ]))
-            ->modalWidth(Width::TwoExtraLarge)
+            ->modalContent(function (array $arguments): View {
+                $post = $this->resolveAnnouncement($arguments['post'] ?? null);
+                $partitioned = $post
+                    ? app(PostAttachmentGalleryService::class)->partitionForPost($post)
+                    : ['gallery' => [], 'documents' => collect()];
+
+                return view('filament.widgets.partials.announcement-modal', [
+                    'post' => $post,
+                    'galleryItems' => $partitioned['gallery'],
+                    'documentAttachments' => $partitioned['documents'],
+                ]);
+            })
+            ->modalWidth(function (array $arguments): Width {
+                $post = $this->resolveAnnouncement($arguments['post'] ?? null);
+                $hasGallery = $post
+                    && app(PostAttachmentGalleryService::class)->partitionForPost($post)['gallery'] !== [];
+
+                return $hasGallery ? Width::ThreeExtraLarge : Width::TwoExtraLarge;
+            })
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('Cerrar');
     }

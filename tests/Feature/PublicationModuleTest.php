@@ -125,3 +125,108 @@ test('legacy redirects point to new publication routes', function () {
     $this->get('/sindicato/recursos/biblioteca')
         ->assertRedirect('/publicaciones/acervo');
 });
+
+test('publication with only image attachments renders pinterest gallery and hides documents section', function () {
+    $post = Post::factory()->create([
+        'type' => PostType::Noticia,
+        'title' => 'Galería Fotográfica del Evento',
+        'slug' => 'galeria-fotografica-evento',
+    ]);
+
+    $firstImage = $post->addMedia(UploadedFile::fake()->image('foto-uno.jpg', 800, 1200))
+        ->toMediaCollection('attachments');
+    $secondImage = $post->addMedia(UploadedFile::fake()->image('foto-dos.png', 1200, 800))
+        ->toMediaCollection('attachments');
+
+    $response = $this->get('/publicaciones/noticias/galeria-fotografica-evento');
+
+    $response->assertStatus(200);
+    $response->assertSee('data-vue="publications/media-gallery"', false);
+    $response->assertSee('Galería Multimedia');
+    $response->assertSee('foto-uno.jpg');
+    $response->assertSee('foto-dos.png');
+    $response->assertSee($firstImage->getUrl(), false);
+    $response->assertSee($secondImage->getUrl(), false);
+    $response->assertSee(route('publications.attachment.download', $firstImage->id), false);
+    $response->assertDontSee('Archivos Adjuntos y Documentación');
+});
+
+test('publication with only video attachments renders video gallery and hides documents section', function () {
+    $post = Post::factory()->create([
+        'type' => PostType::Aviso,
+        'title' => 'Video Informativo Sindical',
+        'slug' => 'video-informativo-sindical',
+    ]);
+
+    $video = $post->addMedia(UploadedFile::fake()->create('mensaje-corto.mp4', 512, 'video/mp4'))
+        ->toMediaCollection('attachments');
+
+    $response = $this->get('/publicaciones/avisos/video-informativo-sindical');
+
+    $response->assertStatus(200);
+    $response->assertSee('data-vue="publications/media-gallery"', false);
+    $response->assertSee('<video', false);
+    $response->assertSee($video->getUrl().'#t=0.001', false);
+    $response->assertSee(route('publications.attachment.download', $video->id), false);
+    $response->assertDontSee('Archivos Adjuntos y Documentación');
+});
+
+test('publication of any type separates multimedia gallery from document attachments and preserves order', function (PostType $type) {
+    $post = Post::factory()->create([
+        'type' => $type,
+        'title' => 'Publicación Mixta '.$type->getLabel(),
+        'slug' => 'publicacion-mixta-'.$type->getSlug(),
+    ]);
+
+    $image = $post->addMedia(UploadedFile::fake()->image('primera.webp', 900, 1200))
+        ->toMediaCollection('attachments');
+    $pdf = $post->addMedia(UploadedFile::fake()->create('documento-oficial.pdf', 200, 'application/pdf'))
+        ->toMediaCollection('attachments');
+    $video = $post->addMedia(UploadedFile::fake()->create('clip-segundo.webm', 400, 'video/webm'))
+        ->toMediaCollection('attachments');
+
+    $response = $this->get('/publicaciones/'.$type->getSlug().'/'.$post->slug);
+
+    $response->assertStatus(200);
+    $response->assertSee('data-vue="publications/media-gallery"', false);
+    $response->assertSee('Galería Multimedia');
+    $response->assertSee('Archivos Adjuntos y Documentación');
+    $response->assertSeeInOrder([
+        $image->getUrl(),
+        $video->getUrl(),
+        'Archivos Adjuntos y Documentación',
+        'documento-oficial.pdf',
+    ], false);
+
+    $this->get('/publicaciones/adjuntos/'.$image->id)
+        ->assertStatus(200)
+        ->assertDownload('primera.webp');
+
+    $this->get('/publicaciones/adjuntos/'.$video->id)
+        ->assertStatus(200)
+        ->assertDownload('clip-segundo.webm');
+})->with([
+    'noticia' => PostType::Noticia,
+    'aviso' => PostType::Aviso,
+    'gestion' => PostType::Gestion,
+    'acervo' => PostType::Acervo,
+]);
+
+test('publication with only pdf attachment does not render multimedia gallery', function () {
+    $post = Post::factory()->create([
+        'type' => PostType::Contratos,
+        'title' => 'Contrato Colectivo PDF',
+        'slug' => 'contrato-colectivo-pdf',
+    ]);
+
+    $post->addMedia(UploadedFile::fake()->create('contrato-2026.pdf', 300, 'application/pdf'))
+        ->toMediaCollection('attachments');
+
+    $response = $this->get('/publicaciones/contratos/contrato-colectivo-pdf');
+
+    $response->assertStatus(200);
+    $response->assertDontSee('data-vue="publications/media-gallery"', false);
+    $response->assertDontSee('Galería Multimedia');
+    $response->assertSee('Archivos Adjuntos y Documentación');
+    $response->assertSee('contrato-2026.pdf');
+});

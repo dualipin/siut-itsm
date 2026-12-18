@@ -276,3 +276,60 @@ test('quick read modal preserves paragraph breaks for plain text posts', functio
         ->mountAction('readAnnouncement', ['post' => $plainTextPost->id])
         ->assertMountedActionModalSeeHtml('<p>Primer párrafo informativo.</p><p>Segundo párrafo de seguimiento.</p>');
 });
+
+test('quick read modal renders multimedia gallery separately from document attachments', function () {
+    $agremiado = User::factory()->agremiado()->active()->create();
+    $author = User::factory()->admin()->active()->create();
+
+    $post = Post::factory()->create([
+        'author_id' => $author->id,
+        'type' => PostType::Noticia,
+        'title' => 'Jornada Deportiva Sindical',
+        'content' => '<p>Compartimos fotos y video de la jornada.</p>',
+        'expires_at' => now()->addDays(7),
+    ]);
+
+    $image = $post->addMedia(UploadedFile::fake()->image('equipo.jpg', 900, 1200))
+        ->toMediaCollection('attachments');
+    $video = $post->addMedia(UploadedFile::fake()->create('resumen.mp4', 350, 'video/mp4'))
+        ->toMediaCollection('attachments');
+    $pdf = $post->addMedia(UploadedFile::fake()->create('convocatoria-oficial.pdf', 150, 'application/pdf'))
+        ->toMediaCollection('attachments');
+
+    $this->actingAs($agremiado);
+
+    Livewire::test(AgremiadoAnnouncementsWidget::class)
+        ->mountAction('readAnnouncement', ['post' => $post->id])
+        ->assertMountedActionModalSee('Galería multimedia (2)')
+        ->assertMountedActionModalSeeHtml($image->getUrl())
+        ->assertMountedActionModalSeeHtml($video->getUrl().'#t=0.001')
+        ->assertMountedActionModalSeeHtml(route('publications.attachment.download', ['media' => $image]))
+        ->assertMountedActionModalSeeHtml(route('publications.attachment.download', ['media' => $video]))
+        ->assertMountedActionModalSee('Archivos adjuntos (1)')
+        ->assertMountedActionModalSee('convocatoria-oficial.pdf')
+        ->assertMountedActionModalSeeHtml(route('publications.attachment.download', ['media' => $pdf]));
+});
+
+test('quick read modal with only multimedia hides document attachments section', function () {
+    $agremiado = User::factory()->agremiado()->active()->create();
+    $author = User::factory()->admin()->active()->create();
+
+    $post = Post::factory()->create([
+        'author_id' => $author->id,
+        'type' => PostType::Aviso,
+        'title' => 'Cartel Informativo',
+        'content' => '<p>Revisa el cartel adjunto.</p>',
+        'expires_at' => now()->addDays(5),
+    ]);
+
+    $image = $post->addMedia(UploadedFile::fake()->image('cartel.png', 800, 1100))
+        ->toMediaCollection('attachments');
+
+    $this->actingAs($agremiado);
+
+    Livewire::test(AgremiadoAnnouncementsWidget::class)
+        ->mountAction('readAnnouncement', ['post' => $post->id])
+        ->assertMountedActionModalSee('Galería multimedia (1)')
+        ->assertMountedActionModalSeeHtml($image->getUrl())
+        ->assertMountedActionModalDontSee('Archivos adjuntos (');
+});
