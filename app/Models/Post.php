@@ -98,9 +98,11 @@ class Post extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('thumbnail')
+            ->useDisk('public')
             ->singleFile();
 
-        $this->addMediaCollection('attachments');
+        $this->addMediaCollection('attachments')
+            ->useDisk('public');
     }
 
     /**

@@ -18,6 +18,8 @@ class PostsTable
                 SpatieMediaLibraryImageColumn::make('thumbnail')
                     ->label('Imagen')
                     ->collection('thumbnail')
+                    ->disk('public')
+                    ->visibility('public')
                     ->circular(),
                 TextColumn::make('title')
                     ->label('Título')
