@@ -1,6 +1,8 @@
 <div
     wire:ignore
     x-data="{
+        targetSelector: @js($targetSelector ?? '[data-transparency-documents-upload]'),
+        defaultFilenamePrefix: @js($defaultFilenamePrefix ?? ''),
         isOpen: false,
         viewMode: 'camera',
         showDiscardConfirm: false,
@@ -49,12 +51,15 @@
 
         readWireFormMetadata() {
             let referenceNumber = '';
-            let name = '';
+            let name = this.defaultFilenamePrefix ? String(this.defaultFilenamePrefix) : '';
 
             try {
                 if (typeof $wire !== 'undefined' && typeof $wire.get === 'function') {
                     referenceNumber = String($wire.get('data.reference_number') ?? '');
-                    name = String($wire.get('data.name') ?? '');
+                    const wireName = $wire.get('data.name');
+                    if (wireName) {
+                        name = String(wireName);
+                    }
                 }
             } catch (e) {}
 
@@ -817,7 +822,7 @@
 
             try {
                 const { scanner, file } = await this.buildCurrentPdf();
-                await scanner.injectPdfIntoTransparencyUpload(file);
+                await scanner.injectPdfIntoUpload(file, this.targetSelector);
                 this.forceClose();
             } catch (err) {
                 this.errorMessage = err.message || 'No fue posible adjuntar el PDF generado.';
@@ -850,9 +855,15 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z" />
             </svg>
-            <span>Escanear documento</span>
+            <span>{{ $triggerLabel ?? 'Escanear documento' }}</span>
         </button>
     </div>
+
+    @php
+        $scannerTitleId = isset($targetSelector) && is_string($targetSelector) && $targetSelector !== ''
+            ? 'transparency-scanner-title-'.\Illuminate\Support\Str::slug($targetSelector)
+            : 'transparency-scanner-title';
+    @endphp
 
     <template x-teleport="body">
         <div
@@ -860,7 +871,7 @@
             x-cloak
             role="dialog"
             aria-modal="true"
-            aria-labelledby="transparency-scanner-title"
+            aria-labelledby="{{ $scannerTitleId }}"
             class="fixed inset-0 z-50 flex flex-col bg-gray-950/80 backdrop-blur-xs"
         >
             <!-- Shared hidden file inputs for gallery multi-select and native capture -->
@@ -1041,7 +1052,7 @@
                             </svg>
                         </div>
                         <div>
-                            <h2 id="transparency-scanner-title" class="text-sm font-semibold text-gray-900 sm:text-base dark:text-white">
+                            <h2 id="{{ $scannerTitleId }}" class="text-sm font-semibold text-gray-900 sm:text-base dark:text-white">
                                 Escáner documental
                             </h2>
                             <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -1537,5 +1548,7 @@
         </div>
     </template>
 
-    @vite(['resources/js/transparency-scanner.ts'])
+    @once
+        @vite(['resources/js/transparency-scanner.ts'])
+    @endonce
 </div>

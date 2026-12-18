@@ -7,6 +7,7 @@ use App\Http\Controllers\PublicPetitionController;
 use App\Http\Controllers\TransparencyRecordMediaController;
 use App\Http\Controllers\UserBulkImportController;
 use App\Http\Controllers\UserDocumentController;
+use App\Http\Controllers\VoluntarySavingsDocumentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,12 @@ Route::middleware(['web', 'auth'])->group(function () {
 
     Route::get('/portal/prestamos/{loan}/evidencias/{evidence}', [LoanApplicationController::class, 'downloadEvidence'])
         ->name('loans.evidences.download');
+
+    Route::get('/portal/ahorro-voluntario/{enrollment}/formato', [VoluntarySavingsDocumentController::class, 'downloadFormat'])
+        ->name('portal.voluntary-savings.format');
+
+    Route::get('/portal/ahorro-voluntario/{enrollment}/documentos/{slot}', [VoluntarySavingsDocumentController::class, 'showCopy'])
+        ->name('portal.voluntary-savings.documents.show');
 });
 
 Route::post('/api/petitions/{annualPetition}/submit', [PublicPetitionController::class, 'store'])

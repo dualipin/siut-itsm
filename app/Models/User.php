@@ -426,4 +426,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia
     {
         return $this->areAllDocumentsValid();
     }
+
+    /**
+     * @return HasMany<VoluntarySavingsEnrollment, $this>
+     */
+    public function voluntarySavingsEnrollments(): HasMany
+    {
+        return $this->hasMany(VoluntarySavingsEnrollment::class);
+    }
 }

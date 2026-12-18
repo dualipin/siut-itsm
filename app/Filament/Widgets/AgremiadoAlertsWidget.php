@@ -6,11 +6,14 @@ use App\Enums\DocumentStatus;
 use App\Enums\LoanOperationalState;
 use App\Enums\LoanStatus;
 use App\Enums\UserDocumentType;
+use App\Enums\VoluntarySavingsStatus;
 use App\Filament\Resources\Loans\LoanResource;
+use App\Filament\Resources\VoluntarySavingsEnrollments\VoluntarySavingsEnrollmentResource;
 use App\Models\AnnualPetition;
 use App\Models\Loan;
 use App\Models\PetitionRequest;
 use App\Models\User;
+use App\Models\VoluntarySavingsEnrollment;
 use App\Services\LoanOperationalStateService;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\Widget;
@@ -99,6 +102,36 @@ class AgremiadoAlertsWidget extends Widget
          * }> $alerts
          */
         $alerts = $attributes->get($cacheKey);
+
+        $savingsEnrollment = VoluntarySavingsEnrollment::query()
+            ->with('cycle')
+            ->where('user_id', $user->id)
+            ->whereIn('status', [
+                VoluntarySavingsStatus::Rejected,
+                VoluntarySavingsStatus::PendingDocuments,
+            ])
+            ->latest('id')
+            ->first();
+
+        if ($savingsEnrollment !== null) {
+            $fiscalYear = $savingsEnrollment->cycle?->fiscal_year ?? '';
+            $isRejected = $savingsEnrollment->status === VoluntarySavingsStatus::Rejected;
+
+            $alerts[] = [
+                'key' => 'voluntary-savings-action',
+                'color' => $isRejected ? 'danger' : 'warning',
+                'icon' => $isRejected ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedDocumentArrowUp,
+                'heading' => $isRejected
+                    ? "Caja de Ahorro Voluntario {$fiscalYear}: Documento con observaciones"
+                    : "Caja de Ahorro Voluntario {$fiscalYear}: Faltan ejemplares firmados",
+                'description' => $isRejected
+                    ? 'Uno o ambos ejemplares firmados fueron rechazados. Revisa el motivo y vuelve a subirlos.'
+                    : 'Descarga tu formato, imprímelo dos veces, coloca tu firma y huella, y sube ambos ejemplares.',
+                'actionLabel' => $isRejected ? 'Corregir documentos' : 'Subir ejemplares',
+                'actionUrl' => VoluntarySavingsEnrollmentResource::getUrl('view', ['record' => $savingsEnrollment]),
+                'newTab' => false,
+            ];
+        }
 
         return $alerts;
     }
@@ -252,6 +285,36 @@ class AgremiadoAlertsWidget extends Widget
                     ];
                 }
             }
+        }
+
+        $savingsEnrollment = VoluntarySavingsEnrollment::query()
+            ->with('cycle')
+            ->where('user_id', $user->id)
+            ->whereIn('status', [
+                VoluntarySavingsStatus::Rejected,
+                VoluntarySavingsStatus::PendingDocuments,
+            ])
+            ->latest('id')
+            ->first();
+
+        if ($savingsEnrollment !== null) {
+            $fiscalYear = $savingsEnrollment->cycle?->fiscal_year ?? '';
+            $isRejected = $savingsEnrollment->status === VoluntarySavingsStatus::Rejected;
+
+            $alerts[] = [
+                'key' => 'voluntary-savings-action',
+                'color' => $isRejected ? 'danger' : 'warning',
+                'icon' => $isRejected ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedDocumentArrowUp,
+                'heading' => $isRejected
+                    ? "Caja de Ahorro Voluntario {$fiscalYear}: Documento con observaciones"
+                    : "Caja de Ahorro Voluntario {$fiscalYear}: Faltan ejemplares firmados",
+                'description' => $isRejected
+                    ? 'Uno o ambos ejemplares firmados fueron rechazados. Revisa el motivo y vuelve a subirlos.'
+                    : 'Descarga tu formato, imprímelo dos veces, coloca tu firma y huella, y sube ambos ejemplares.',
+                'actionLabel' => $isRejected ? 'Corregir documentos' : 'Subir ejemplares',
+                'actionUrl' => VoluntarySavingsEnrollmentResource::getUrl('view', ['record' => $savingsEnrollment]),
+                'newTab' => false,
+            ];
         }
 
         return $alerts;

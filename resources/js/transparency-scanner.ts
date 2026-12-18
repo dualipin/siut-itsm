@@ -556,8 +556,11 @@ export function buildScannedPdfFile(
     };
 }
 
-export async function injectPdfIntoTransparencyUpload(file: File): Promise<void> {
-    const pondRoot = document.querySelector('[data-transparency-documents-upload] .filepond--root');
+export async function injectPdfIntoUpload(
+    file: File,
+    targetSelector = '[data-transparency-documents-upload]',
+): Promise<void> {
+    const pondRoot = document.querySelector(`${targetSelector} .filepond--root`);
     const filePondApi = (window as unknown as {
         FilePond?: { find?: (el: Element | null) => { addFile: (file: File) => Promise<unknown> } | null };
     }).FilePond;
@@ -565,10 +568,14 @@ export async function injectPdfIntoTransparencyUpload(file: File): Promise<void>
     const pond = filePondApi?.find?.(pondRoot);
 
     if (!pond) {
-        throw new Error('No se encontró el cargador de Documentos Adjuntos. Recarga la página e intenta nuevamente.');
+        throw new Error('No se encontró el cargador de documentos. Recarga la página e intenta nuevamente.');
     }
 
     await pond.addFile(file);
+}
+
+export async function injectPdfIntoTransparencyUpload(file: File): Promise<void> {
+    return injectPdfIntoUpload(file, '[data-transparency-documents-upload]');
 }
 
 export function triggerLocalPdfDownload(file: File): void {
@@ -614,6 +621,7 @@ if (typeof window !== 'undefined') {
         stopMediaStream,
         captureVideoFrameBlob,
         buildScannedPdfFile,
+        injectPdfIntoUpload,
         injectPdfIntoTransparencyUpload,
         triggerLocalPdfDownload,
     };
