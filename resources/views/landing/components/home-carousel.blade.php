@@ -25,7 +25,7 @@
               {{ $slide->title }}
             </a>
           </h2>
-          <p class="text-xs sm:text-sm text-white/80 line-clamp-2 mb-4 leading-relaxed">{{ Str::limit(strip_tags($slide->content), 140) }}</p>
+          <p class="text-xs sm:text-sm text-white/80 line-clamp-2 mb-4 leading-relaxed">{{ $slide->excerpt(140) }}</p>
           <a href="{{ route('publications.show', ['type' => $slide->type_slug, 'post' => $slide]) }}"
              class="btn btn-sm btn-primary rounded-xl font-semibold inline-flex items-center gap-1.5 shadow-sm">
             <span>Leer publicación</span>

@@ -156,7 +156,7 @@
 
                                 <!-- Extracto legible con ritmo y wrapping cuidado -->
                                 <p class="text-sm text-base-content/75 leading-relaxed text-pretty line-clamp-3 mb-4">
-                                    {{ Str::limit(strip_tags($post->content), 130) }}
+                                    {{ $post->excerpt(130) }}
                                 </p>
                             </div>
 

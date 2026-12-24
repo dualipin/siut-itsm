@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class PostResource extends Resource
@@ -30,6 +31,11 @@ class PostResource extends Resource
     protected static ?string $pluralModelLabel = 'publicaciones';
 
     protected static ?string $modelLabel = 'Publicación';
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with(['media', 'author']);
+    }
 
     public static function form(Schema $schema): Schema
     {

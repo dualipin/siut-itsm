@@ -1,5 +1,4 @@
 @use('App\Enums\PostType')
-@use('Illuminate\Support\Str')
 
 <x-filament-widgets::widget>
     <x-filament::section
@@ -26,14 +25,7 @@
                 @foreach ($announcements as $announcement)
                     @php
                         $attachmentsCount = $announcement->getMedia('attachments')->count();
-                        $excerpt = Str::limit(
-                            trim((string) preg_replace(
-                                '/\s+/',
-                                ' ',
-                                html_entity_decode(strip_tags((string) ($announcement->content ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8')
-                            )),
-                            150,
-                        );
+                        $excerpt = $announcement->excerpt(150);
                     @endphp
 
                     <button

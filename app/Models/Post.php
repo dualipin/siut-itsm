@@ -93,6 +93,20 @@ class Post extends Model implements HasMedia
     }
 
     /**
+     * Return a plain-text excerpt with decoded HTML entities and normalized whitespace.
+     */
+    public function excerpt(int $limit = 140): string
+    {
+        $plainText = trim((string) preg_replace(
+            '/\s+/u',
+            ' ',
+            html_entity_decode(strip_tags((string) ($this->content ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8')
+        ));
+
+        return Str::limit($plainText, $limit);
+    }
+
+    /**
      * Get the thumbnail URL from media library or local fallback asset.
      */
     public function getThumbnailUrlAttribute(): string

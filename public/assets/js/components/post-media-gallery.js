@@ -128,6 +128,10 @@
     };
 
     document.addEventListener('click', (event) => {
+        if (! (event.target instanceof Element)) {
+            return;
+        }
+
         const openBtn = event.target.closest('[data-gallery-open]');
         if (openBtn) {
             const gallery = openBtn.closest('[data-media-gallery]');
@@ -200,7 +204,7 @@
             event.preventDefault();
             stepItem(1);
         }
-    });
+    }, true);
 
     document.addEventListener(
         'close',

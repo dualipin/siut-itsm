@@ -120,4 +120,36 @@ test('storage fallback returns 404 for non-existent files or invalid traversal',
 
     $this->get('/storage/../.env')
         ->assertNotFound();
+
+    $this->get('/storage/....//.env')
+        ->assertNotFound();
+});
+
+test('storage fallback returns 404 for directories and supports etag 304 and svg sandbox', function () {
+    Storage::disk('public')->makeDirectory('test-storage-dir');
+    Storage::disk('public')->put('test-storage-dir/sample.jpg', 'image-binary-content');
+    Storage::disk('public')->put('test-storage-dir/vector.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+
+    try {
+        $this->get('/storage/test-storage-dir')
+            ->assertNotFound();
+
+        $firstResponse = $this->get('/storage/test-storage-dir/sample.jpg');
+        $firstResponse->assertSuccessful()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $etag = $firstResponse->headers->get('ETag');
+        expect($etag)->not->toBeNull();
+
+        $this->withHeaders(['If-None-Match' => $etag])
+            ->get('/storage/test-storage-dir/sample.jpg')
+            ->assertStatus(304);
+
+        $this->get('/storage/test-storage-dir/vector.svg')
+            ->assertSuccessful()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy', 'sandbox');
+    } finally {
+        Storage::disk('public')->deleteDirectory('test-storage-dir');
+    }
 });

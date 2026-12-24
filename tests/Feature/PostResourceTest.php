@@ -230,3 +230,36 @@ test('posts table drops legacy thumbnail column and upload config matches 20mb l
         ->and(config('livewire.temporary_file_upload.rules'))->toBe(['required', 'file', 'max:20480'])
         ->and(config('media-library.max_file_size'))->toBe(20 * 1024 * 1024);
 });
+
+test('post form rejects svg thumbnail, disables rich editor attachments, and configures thumbnail resize', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $svg = UploadedFile::fake()->create('vector.svg', 10, 'image/svg+xml');
+
+    Livewire::test(CreatePost::class)
+        ->fillForm([
+            'type' => PostType::Aviso,
+            'title' => 'Publicación con SVG inválido',
+            'content' => '<p>Contenido de prueba.</p>',
+            'thumbnail' => $svg,
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['thumbnail'])
+        ->tap(function ($test): void {
+            $fields = $test->instance()->form->getFlatFields();
+            $contentField = $fields['content'];
+            $thumbnailField = $fields['thumbnail'];
+
+            expect($contentField->hasFileAttachments())->toBeFalse()
+                ->and($thumbnailField->getAutomaticallyResizeImagesMode())->toBe('contain')
+                ->and($thumbnailField->getAutomaticallyResizeImagesWidth())->toBe('1600')
+                ->and($thumbnailField->shouldAutomaticallyUpscaleImagesWhenResizing())->toBeFalse();
+        });
+});
+
+test('post resource eager loads media and author to avoid n+1 in table', function (): void {
+    $eagerLoads = PostResource::getEloquentQuery()->getEagerLoads();
+
+    expect($eagerLoads)->toHaveKeys(['media', 'author']);
+});

@@ -280,3 +280,26 @@ test('publication with only pdf attachment does not render multimedia gallery', 
     $response->assertSee('Archivos Adjuntos y Documentación');
     $response->assertSee('contrato-2026.pdf');
 });
+
+test('publication excerpts decode html entities cleanly in listing and home carousel', function () {
+    Post::query()->delete();
+
+    Post::factory()->create([
+        'type' => PostType::Noticia,
+        'title' => 'Aviso con entidades HTML',
+        'content' => '<p>Reuni&oacute;n&nbsp;sindical&nbsp;pr&oacute;xima.</p>',
+        'expires_at' => null,
+    ]);
+
+    $indexResponse = $this->get('/publicaciones');
+    $indexResponse->assertOk()
+        ->assertSee('Reunión sindical próxima.')
+        ->assertDontSee('&oacute;', false)
+        ->assertDontSee('&nbsp;', false);
+
+    $homeResponse = $this->get('/');
+    $homeResponse->assertOk()
+        ->assertSee('Reunión sindical próxima.')
+        ->assertDontSee('&oacute;', false)
+        ->assertDontSee('&nbsp;', false);
+});

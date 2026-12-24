@@ -33,6 +33,8 @@ class PostForm
                     ->maxLength(255),
                 RichEditor::make('content')
                     ->label('Contenido de la Publicación')
+                    ->disableToolbarButtons(['attachFiles'])
+                    ->fileAttachments(false)
                     ->required()
                     ->columnSpanFull(),
                 SpatieMediaLibraryFileUpload::make('thumbnail')
@@ -40,7 +42,16 @@ class PostForm
                     ->collection('thumbnail')
                     ->disk('public')
                     ->visibility('public')
-                    ->image()
+                    ->acceptedFileTypes([
+                        'image/jpeg',
+                        'image/png',
+                        'image/webp',
+                        'image/gif',
+                        'image/avif',
+                    ])
+                    ->automaticallyResizeImagesMode('contain')
+                    ->automaticallyResizeImagesToWidth('1600')
+                    ->automaticallyUpscaleImagesWhenResizing(false)
                     ->maxSize(10240)
                     ->getUploadedFileUsing(static fn (SpatieMediaLibraryFileUpload $component, string $file): ?array => self::resolveUploadedMediaFile($component, $file))
                     ->downloadable()

@@ -90,24 +90,42 @@ Route::get('/api/simulador-prestamo/download/{token}', [LoanSimulatorController:
  * Si en el servidor web existe un enlace simbólico físico (Apache/Nginx), el servidor web
  * despacha el archivo directamente sin ejecutar PHP.
  */
-Route::get('/storage/{path}', function (string $path) {
-    $cleanPath = str_replace(['..', "\0"], '', $path);
-    $cleanPath = ltrim($cleanPath, '/\\');
+Route::get('/storage/{path}', function (Request $request, string $path) {
+    $cleanPath = ltrim(str_replace("\0", '', $path), '/\\');
 
-    if ($cleanPath === '' || ! Storage::disk('public')->exists($cleanPath)) {
+    if ($cleanPath === '' || str_contains($cleanPath, '..')) {
         abort(404);
     }
 
-    $rootPath = realpath(Storage::disk('public')->path(''));
-    $fullPath = realpath(Storage::disk('public')->path($cleanPath));
+    $disk = Storage::disk('public');
+    $root = realpath($disk->path(''));
 
-    if ($rootPath === false || $fullPath === false || ! is_file($fullPath) || ! str_starts_with($fullPath, $rootPath.DIRECTORY_SEPARATOR)) {
+    if ($root === false) {
         abort(404);
     }
 
-    return response()->file($fullPath, [
+    $fullPath = realpath($disk->path($cleanPath));
+
+    if ($fullPath === false || ! is_file($fullPath) || ! str_starts_with($fullPath, $root.DIRECTORY_SEPARATOR)) {
+        abort(404);
+    }
+
+    $headers = [
         'Cache-Control' => 'public, max-age=86400, must-revalidate',
-    ]);
+        'X-Content-Type-Options' => 'nosniff',
+    ];
+
+    $extension = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+    if (in_array($extension, ['svg', 'svgz'], true)) {
+        $headers['Content-Security-Policy'] = 'sandbox';
+    }
+
+    $response = response()->file($fullPath, $headers);
+    $response->setAutoEtag();
+    $response->setAutoLastModified();
+    $response->isNotModified($request);
+
+    return $response;
 })->where('path', '.*')
     ->withoutMiddleware([
         EncryptCookies::class,
