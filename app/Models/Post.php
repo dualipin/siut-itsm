@@ -7,7 +7,6 @@ use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -94,21 +93,14 @@ class Post extends Model implements HasMedia
     }
 
     /**
-     * Get the thumbnail URL (from media library, external URL, or local fallback).
+     * Get the thumbnail URL from media library or local fallback asset.
      */
     public function getThumbnailUrlAttribute(): string
     {
         $mediaUrl = $this->getFirstMediaUrl('thumbnail');
-        if ($mediaUrl) {
+
+        if ($mediaUrl !== '') {
             return $mediaUrl;
-        }
-
-        if ($this->thumbnail) {
-            if (str_starts_with($this->thumbnail, 'http://') || str_starts_with($this->thumbnail, 'https://')) {
-                return $this->thumbnail;
-            }
-
-            return Storage::url($this->thumbnail);
         }
 
         return asset('assets/images/about_2-min.jpg');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DeployWebhookController;
 use App\Http\Controllers\LoanApplicationController;
 use App\Http\Controllers\LoanSimulatorController;
 use App\Http\Controllers\MessageAttachmentController;
@@ -97,7 +98,12 @@ Route::get('/storage/{path}', function (string $path) {
         abort(404);
     }
 
-    $fullPath = Storage::disk('public')->path($cleanPath);
+    $rootPath = realpath(Storage::disk('public')->path(''));
+    $fullPath = realpath(Storage::disk('public')->path($cleanPath));
+
+    if ($rootPath === false || $fullPath === false || ! is_file($fullPath) || ! str_starts_with($fullPath, $rootPath.DIRECTORY_SEPARATOR)) {
+        abort(404);
+    }
 
     return response()->file($fullPath, [
         'Cache-Control' => 'public, max-age=86400, must-revalidate',
@@ -122,50 +128,15 @@ Route::middleware(['web', 'auth'])->get('/portal/maintenance/clear', function ()
     return redirect('/portal')->with('status', 'Caché optimizada limpiada correctamente.');
 })->name('portal.maintenance.clear');
 
-Route::post('/api/deploy-webhook', function (Request $request) {
-    $secret = (string) config('app.deploy_secret');
+Route::post('/api/deploy-webhook', DeployWebhookController::class)
+    ->name('deploy.webhook');
 
-    if ($secret === '') {
-        $secret = (string) env('DEPLOY_WEBHOOK_SECRET', '');
+Route::fallback(function (Request $request) {
+    if ($request->expectsJson() || $request->is('api/*') || $request->hasHeader('X-Livewire')) {
+        return response()->json([
+            'message' => 'Recurso no encontrado.',
+        ], 404);
     }
 
-    if ($secret === '') {
-        $envPath = base_path('.env');
-        if (file_exists($envPath) && preg_match('/^DEPLOY_WEBHOOK_SECRET=(.*)$/m', (string) file_get_contents($envPath), $matches)) {
-            $secret = trim($matches[1], " \t\n\r\0\x0B\"'");
-        }
-    }
-
-    if ($secret === '' || ! hash_equals($secret, (string) $request->header('X-Deploy-Token', ''))) {
-        abort(403, 'Unauthorized');
-    }
-
-    @ini_set('max_execution_time', '300');
-
-    $startTime = microtime(true);
-    $commands = [
-        'migrate' => ['--force' => true],
-        'optimize:clear' => [],
-        'optimize' => [],
-        'view:cache' => [],
-    ];
-
-    $results = [];
-    foreach ($commands as $command => $parameters) {
-        $exitCode = Artisan::call($command, $parameters);
-        $results[$command] = [
-            'exit_code' => $exitCode,
-            'output' => trim(Artisan::output()),
-        ];
-    }
-
-    return response()->json([
-        'success' => true,
-        'duration_seconds' => round(microtime(true) - $startTime, 2),
-        'results' => $results,
-    ]);
-})->name('deploy.webhook');
-
-Route::fallback(function () {
     return response()->view('errors.404-landing', [], 404);
 });

@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -219,4 +220,13 @@ test('migration moves post media from local disk to public disk without touching
     Storage::disk('public')->assertMissing($privateUserMedia->getPathRelativeToRoot());
 
     $this->get($thumbnailPath)->assertOk();
+});
+
+test('posts table drops legacy thumbnail column and upload config matches 20mb limits', function (): void {
+    $post = Post::factory()->create();
+
+    expect(Schema::hasColumn('posts', 'thumbnail'))->toBeFalse()
+        ->and($post->thumbnail_url)->toBe(asset('assets/images/about_2-min.jpg'))
+        ->and(config('livewire.temporary_file_upload.rules'))->toBe(['required', 'file', 'max:20480'])
+        ->and(config('media-library.max_file_size'))->toBe(20 * 1024 * 1024);
 });

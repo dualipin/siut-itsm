@@ -1,5 +1,6 @@
 ErrorDocument 403 default
 ErrorDocument 406 default
+ErrorDocument 413 default
 
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>

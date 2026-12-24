@@ -108,7 +108,8 @@ test('storage fallback route serves public files when requested without physical
     $response = $this->get('/storage/profile-photos/test-avatar.jpg');
 
     $response->assertSuccessful();
-    expect($response->streamedContent())->toBe('avatar-binary-content');
+    expect($response->streamedContent())->toBe('avatar-binary-content')
+        ->and($response->headers->getCookies())->toBeEmpty();
 
     Storage::disk('public')->delete('profile-photos/test-avatar.jpg');
 });
