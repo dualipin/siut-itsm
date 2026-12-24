@@ -95,22 +95,19 @@ class PublicationController extends Controller
     /**
      * Display the specified publication with full details, media attachments, and related posts.
      */
-    public function show(Request $request, string $type, string $slug): View
+    public function show(Request $request, string $type, Post $post): View
     {
         $postType = PostType::fromSlug($type);
 
-        if (! $postType) {
-            abort(404, 'Tipo de publicación no encontrado.');
+        if (! $postType || $post->type !== $postType || $post->isExpired()) {
+            abort(404);
         }
 
-        /** @var Post $post */
-        $post = Post::where('slug', $slug)
-            ->where('type', $postType)
-            ->with(['author', 'media'])
-            ->firstOrFail();
+        $post->load(['author', 'media']);
 
         // Get related active posts of the same type
         $relatedPosts = Post::active()
+            ->with('media')
             ->where('type', $postType)
             ->where('id', '!=', $post->id)
             ->latest()
@@ -134,16 +131,21 @@ class PublicationController extends Controller
      */
     public function downloadAttachment(Request $request, Media $media): BinaryFileResponse
     {
-        if ($media->model_type !== Post::class) {
+        if ($media->model_type !== Post::class || $media->collection_name !== 'attachments') {
             abort(404);
         }
 
         /** @var Post|null $post */
         $post = Post::find($media->model_id);
-        if (! $post) {
+        if (! $post || $post->isExpired()) {
             abort(404);
         }
 
-        return response()->download($media->getPath(), $media->file_name);
+        $path = $media->getPath();
+        if (! is_file($path)) {
+            abort(404);
+        }
+
+        return response()->download($path, $media->file_name);
     }
 }

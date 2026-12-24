@@ -82,57 +82,11 @@
                         prose-img:rounded-2xl prose-img:shadow-md
                         prose-blockquote:border-l-primary prose-blockquote:bg-base-200/40 prose-blockquote:p-4 prose-blockquote:rounded-r-2xl
                         prose-ul:list-disc prose-ol:list-decimal">
-                {!! $post->content !!}
+                {!! $post->renderedContent() !!}
             </div>
         </div>
 
-        @if(! empty($galleryItems))
-            <!-- Galería Multimedia tipo Pinterest (Imágenes y Videos) -->
-            <x-island component="publications/media-gallery" :props="['items' => $galleryItems]" client="load">
-                <section aria-label="Galería multimedia de la publicación" class="mb-12 bg-base-200/40 rounded-3xl p-5 sm:p-8 border border-base-300/80 animate-fade-in-up">
-                    <div class="flex items-center gap-3 mb-6">
-                        <div class="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                            <i class="bi bi-images text-xl" aria-hidden="true"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-xl font-bold text-base-content">Galería Multimedia</h2>
-                            <p class="text-xs text-base-content/65">
-                                {{ count($galleryItems) }} {{ count($galleryItems) === 1 ? 'elemento multimedia' : 'elementos multimedia' }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="{{ count($galleryItems) === 1 ? 'max-w-2xl mx-auto' : (count($galleryItems) === 2 ? 'columns-1 sm:columns-2 gap-4' : 'columns-1 sm:columns-2 lg:columns-3 gap-4') }}">
-                        @foreach($galleryItems as $item)
-                            <article class="break-inside-avoid mb-4 overflow-hidden rounded-2xl bg-base-100 border border-base-300/80 shadow-xs">
-                                @if($item['kind'] === 'image')
-                                    <img src="{{ $item['url'] }}"
-                                         alt="{{ $item['name'] ?: $item['file_name'] }}"
-                                         loading="lazy"
-                                         class="w-full h-auto block" />
-                                @else
-                                    <video src="{{ $item['url'] }}#t=0.001"
-                                           controls
-                                           preload="metadata"
-                                           playsinline
-                                           class="w-full h-auto block bg-neutral/90"></video>
-                                @endif
-                                <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 border-t border-base-200 text-xs">
-                                    <span class="font-medium text-base-content truncate" title="{{ $item['file_name'] }}">
-                                        {{ $item['file_name'] }}
-                                    </span>
-                                    <a href="{{ $item['download_url'] }}"
-                                       class="btn btn-xs btn-ghost text-primary shrink-0 gap-1">
-                                        <i class="bi bi-download" aria-hidden="true"></i>
-                                        <span>Descargar</span>
-                                    </a>
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-                </section>
-            </x-island>
-        @endif
+        <x-post-media-gallery :items="$galleryItems" variant="landing" />
 
         <!-- Archivos Adjuntos Descargables (Documentos) -->
         @if($documentAttachments->isNotEmpty())
@@ -278,12 +232,12 @@
                                         {{ $related->created_at->translatedFormat('d M, Y') }}
                                     </div>
                                     <h3 class="font-bold text-sm text-base-content line-clamp-2 mb-2 group-hover:text-primary transition-colors">
-                                        <a href="{{ route('publications.show', ['type' => $related->type_slug, 'slug' => $related->slug]) }}">
+                                        <a href="{{ route('publications.show', ['type' => $related->type_slug, 'post' => $related]) }}">
                                             {{ $related->title }}
                                         </a>
                                     </h3>
                                 </div>
-                                <a href="{{ route('publications.show', ['type' => $related->type_slug, 'slug' => $related->slug]) }}"
+                                <a href="{{ route('publications.show', ['type' => $related->type_slug, 'post' => $related]) }}"
                                    class="text-xs font-bold text-primary inline-flex items-center gap-1 hover:gap-1.5 transition-all mt-3">
                                     <span>Leer más</span>
                                     <i class="bi bi-arrow-right text-[10px]"></i>

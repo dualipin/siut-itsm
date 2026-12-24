@@ -18,18 +18,18 @@ beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('portal'));
 });
 
-test('admin can create a post with title blur populating slug', function (): void {
+test('admin can create a post without slug', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
     $thumbnail = UploadedFile::fake()->image('posada.jpg', 800, 600);
 
     Livewire::test(CreatePost::class)
-        ->set('data.title', '¡Así vivimos nuestra Posada Sindical SIUTITSM 2026!')
         ->fillForm([
             'type' => PostType::Aviso,
+            'title' => '¡Así vivimos nuestra Posada Sindical SIUTITSM 2026!',
             'content' => '<p>Contenido de la posada sindical.</p>',
-            'expires_at' => now()->addMonth()->toDateString(),
+            'expires_at' => today()->addMonth()->toDateString(),
             'thumbnail' => $thumbnail,
         ])
         ->call('create')
@@ -39,103 +39,31 @@ test('admin can create a post with title blur populating slug', function (): voi
 
     $this->assertDatabaseHas(Post::class, [
         'title' => '¡Así vivimos nuestra Posada Sindical SIUTITSM 2026!',
-        'slug' => 'asi-vivimos-nuestra-posada-sindical-siutitsm-2026',
+        'slug' => null,
     ]);
 });
 
-test('admin can create a post even when slug is not populated before submit', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    $thumbnail = UploadedFile::fake()->image('prueba.jpg', 800, 600);
-
-    Livewire::test(CreatePost::class)
-        ->fillForm([
-            'type' => PostType::Aviso,
-            'title' => 'Publicación de prueba',
-            'content' => '<p>Esta es una publicación de prueba.</p>',
-            'expires_at' => now()->addMonth()->toDateString(),
-            'thumbnail' => $thumbnail,
-        ])
-        ->call('create')
-        ->assertHasNoFormErrors()
-        ->assertNotified()
-        ->assertRedirect();
-
-    $this->assertDatabaseHas(Post::class, [
-        'title' => 'Publicación de prueba',
-        'slug' => 'publicacion-de-prueba',
-    ]);
-});
-
-test('post generates unique slugs for duplicate and symbol-only titles', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Post::factory()->create([
-        'author_id' => $admin->id,
-        'title' => 'Aviso Importante',
-        'slug' => 'aviso-importante',
-    ]);
-
-    $thumbnail = UploadedFile::fake()->image('duplicado.jpg', 800, 600);
-
-    Livewire::test(CreatePost::class)
-        ->fillForm([
-            'type' => PostType::Aviso,
-            'title' => 'Aviso Importante',
-            'content' => '<p>Segundo aviso con el mismo título.</p>',
-            'thumbnail' => $thumbnail,
-        ])
-        ->call('create')
-        ->assertHasNoFormErrors()
-        ->assertNotified();
-
-    $this->assertDatabaseHas(Post::class, [
-        'title' => 'Aviso Importante',
-        'slug' => 'aviso-importante-1',
-    ]);
-
-    $firstSymbolPost = Post::create([
-        'author_id' => $admin->id,
-        'type' => PostType::Aviso,
-        'title' => '!!! *** ---',
-        'content' => '<p>Contenido sin caracteres alfanuméricos.</p>',
-    ]);
-
-    $secondSymbolPost = Post::create([
-        'author_id' => $admin->id,
-        'type' => PostType::Aviso,
-        'title' => '### ??? ///',
-        'content' => '<p>Otro contenido sin caracteres alfanuméricos.</p>',
-    ]);
-
-    expect($firstSymbolPost->slug)->toBe('publicacion')
-        ->and($secondSymbolPost->slug)->toBe('publicacion-1');
-});
-
-test('editing a post preserves its existing slug', function (): void {
+test('admin can edit a post even when expires_at is in the past or today', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
     $post = Post::factory()->create([
         'author_id' => $admin->id,
-        'title' => 'Título Original',
-        'slug' => 'titulo-original',
+        'title' => 'Aviso con fecha vencida',
+        'expires_at' => today()->subDays(5),
     ]);
     $post->addMedia(UploadedFile::fake()->image('thumb.jpg', 800, 600))
         ->toMediaCollection('thumbnail');
 
     Livewire::test(EditPost::class, ['record' => $post->getRouteKey()])
-        ->set('data.title', 'Título Actualizado')
+        ->set('data.title', 'Aviso vencido actualizado')
         ->call('save')
         ->assertHasNoFormErrors()
         ->assertNotified();
 
     $this->assertDatabaseHas(Post::class, [
         'id' => $post->id,
-        'title' => 'Título Actualizado',
-        'slug' => 'titulo-original',
+        'title' => 'Aviso vencido actualizado',
     ]);
 });
 
@@ -190,7 +118,7 @@ test('creating a post stores thumbnail and attachments on public disk and serves
         ->assertNotified()
         ->assertRedirect();
 
-    $post = Post::query()->where('slug', 'publicacion-con-medios-publicos')->firstOrFail();
+    $post = Post::query()->where('title', 'Publicación con medios públicos')->firstOrFail();
     $thumbnailMedia = $post->getFirstMedia('thumbnail');
     $attachmentMedia = $post->getFirstMedia('attachments');
 
@@ -219,7 +147,6 @@ test('posts table and edit page work with public thumbnail and attachments', fun
     $post = Post::factory()->create([
         'author_id' => $admin->id,
         'title' => 'Publicación visible en tabla',
-        'slug' => 'publicacion-visible-en-tabla',
     ]);
     $post->addMedia(UploadedFile::fake()->image('miniatura.jpg', 640, 480))
         ->toMediaCollection('thumbnail');
@@ -241,7 +168,6 @@ test('migration moves post media from local disk to public disk without touching
     $post = Post::factory()->create([
         'author_id' => $admin->id,
         'title' => 'Publicación con medios en disco local',
-        'slug' => 'publicacion-con-medios-en-disco-local',
     ]);
 
     $thumbnailMedia = $post->addMedia(UploadedFile::fake()->image('legacy-thumb.jpg', 800, 600))

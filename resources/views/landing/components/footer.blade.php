@@ -61,16 +61,16 @@
                 <ul class="space-y-3">
                     @php
                         $quickLinks = [
-                            ['label' => 'Inicio', 'url' => '/'],
-                            ['label' => 'Gestiones', 'url' => '/gestiones'],
-                            ['label' => 'Transparencia', 'url' => '/transparencia'],
-                            ['label' => 'Noticias', 'url' => '/avisos'],
+                            ['label' => 'Inicio', 'url' => route('home')],
+                            ['label' => 'Gestiones', 'url' => route('publications.type', 'gestiones')],
+                            ['label' => 'Transparencia', 'url' => route('transparency.normatives')],
+                            ['label' => 'Noticias', 'url' => route('publications.type', 'noticias')],
                         ];
                     @endphp
 
                     @foreach($quickLinks as $link)
                         <li>
-                            <a href="{{ url($link['url']) }}" class="flex items-center hover:underline group">
+                            <a href="{{ $link['url'] }}" class="flex items-center hover:underline group">
                                 <!-- Icono ChevronRight -->
                                 <svg xmlns="http://www.w3.org/2000/svg"
                                     class="w-4 h-4 mr-2 group-hover:translate-x-1 transition-transform" viewBox="0 0 24 24"

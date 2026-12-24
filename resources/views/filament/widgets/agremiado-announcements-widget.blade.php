@@ -88,3 +88,7 @@
 
     <x-filament-actions::modals />
 </x-filament-widgets::widget>
+
+@once
+    <script src="{{ asset('assets/js/components/post-media-gallery.js') }}" defer></script>
+@endonce

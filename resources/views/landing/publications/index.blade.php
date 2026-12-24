@@ -97,7 +97,7 @@
                     <article class="group flex flex-col bg-base-100 rounded-2xl border border-base-200 hover:border-base-300/80 shadow-2xs hover:shadow-md transition-all duration-200 overflow-hidden">
                         
                         <!-- Imagen con ratio 16/10 uniforme -->
-                        <a href="{{ route('publications.show', ['type' => $post->type_slug, 'slug' => $post->slug]) }}"
+                        <a href="{{ route('publications.show', ['type' => $post->type_slug, 'post' => $post]) }}"
                            class="block relative aspect-[16/10] w-full overflow-hidden bg-base-200 focus-visible:outline-hidden"
                            tabindex="-1"
                            aria-hidden="true">
@@ -148,7 +148,7 @@
 
                                 <!-- Título con rol tipográfico jerarquizado -->
                                 <h2 class="font-display font-bold text-lg sm:text-xl text-base-content leading-snug tracking-tight text-balance mb-2.5 group-hover:text-primary transition-colors">
-                                    <a href="{{ route('publications.show', ['type' => $post->type_slug, 'slug' => $post->slug]) }}"
+                                    <a href="{{ route('publications.show', ['type' => $post->type_slug, 'post' => $post]) }}"
                                        class="focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xs focus-visible:outline-hidden">
                                         {{ $post->title }}
                                     </a>
@@ -173,7 +173,7 @@
                                     </span>
                                 </div>
 
-                                <a href="{{ route('publications.show', ['type' => $post->type_slug, 'slug' => $post->slug]) }}"
+                                <a href="{{ route('publications.show', ['type' => $post->type_slug, 'post' => $post]) }}"
                                    class="inline-flex items-center gap-1 font-semibold text-xs text-primary hover:text-primary/80 transition-colors shrink-0 group/link"
                                    aria-label="Leer más: {{ $post->title }}">
                                     <span>{{ in_array($post->type, [\App\Enums\PostType::Formato, \App\Enums\PostType::Contratos], true) ? 'Descargar' : 'Leer más' }}</span>

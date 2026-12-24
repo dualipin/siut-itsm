@@ -72,17 +72,45 @@ test('publication detail page renders correctly', function () {
         'author_id' => $author->id,
         'type' => PostType::Gestion,
         'title' => 'Firma del Nuevo Convenio 2026',
-        'slug' => 'firma-del-nuevo-convenio-2026',
         'content' => '<p>Se logró un acuerdo histórico para todos los trabajadores.</p>',
     ]);
 
-    $response = $this->get('/publicaciones/gestiones/firma-del-nuevo-convenio-2026');
+    $response = $this->get('/publicaciones/gestiones/'.$post->id);
 
     $response->assertStatus(200);
     $response->assertSee('Firma del Nuevo Convenio 2026');
     $response->assertSee('Se logró un acuerdo histórico');
     $response->assertSee('Secretario General');
     $response->assertSee('Gestiones');
+});
+
+test('publication detail page returns 404 for wrong type or expired post', function () {
+    $noticia = Post::factory()->create([
+        'type' => PostType::Noticia,
+        'expires_at' => null,
+    ]);
+
+    $expiredAviso = Post::factory()->create([
+        'type' => PostType::Aviso,
+        'expires_at' => today()->subDay(),
+    ]);
+
+    $this->get('/publicaciones/avisos/'.$noticia->id)->assertNotFound();
+    $this->get('/publicaciones/avisos/'.$expiredAviso->id)->assertNotFound();
+});
+
+test('publication detail page sanitizes dangerous html in content', function () {
+    $post = Post::factory()->create([
+        'type' => PostType::Noticia,
+        'title' => 'Comunicado Sanitizado',
+        'content' => '<p>Texto seguro</p><script>alert("xss")</script>',
+    ]);
+
+    $response = $this->get('/publicaciones/noticias/'.$post->id);
+
+    $response->assertOk();
+    $response->assertSee('Texto seguro');
+    $response->assertDontSee('<script>alert("xss")</script>', false);
 });
 
 test('invalid post type slug returns 404', function () {
@@ -106,7 +134,28 @@ test('guest can download post attachment', function () {
     $response->assertDownload('formato-prestamo.pdf');
 });
 
-test('navbar includes links to all post types', function () {
+test('guest cannot download thumbnail, expired post attachment, or missing file', function () {
+    $post = Post::factory()->create([
+        'type' => PostType::Formato,
+        'expires_at' => null,
+    ]);
+
+    $thumbnail = $post->addMedia(UploadedFile::fake()->image('portada.jpg', 800, 600))
+        ->toMediaCollection('thumbnail');
+
+    $expiredPost = Post::factory()->create([
+        'type' => PostType::Aviso,
+        'expires_at' => today()->subDay(),
+    ]);
+
+    $expiredAttachment = $expiredPost->addMedia(UploadedFile::fake()->create('expirado.pdf', 50, 'application/pdf'))
+        ->toMediaCollection('attachments');
+
+    $this->get('/publicaciones/adjuntos/'.$thumbnail->id)->assertNotFound();
+    $this->get('/publicaciones/adjuntos/'.$expiredAttachment->id)->assertNotFound();
+});
+
+test('navbar and footer include valid links to publications', function () {
     $response = $this->get('/');
 
     $response->assertStatus(200);
@@ -116,6 +165,7 @@ test('navbar includes links to all post types', function () {
     $response->assertSee('/publicaciones/contratos');
     $response->assertSee('/publicaciones/formatos');
     $response->assertSee('/publicaciones/acervo');
+    $response->assertSee('/transparencia/normativos');
 });
 
 test('legacy redirects point to new publication routes', function () {
@@ -126,11 +176,10 @@ test('legacy redirects point to new publication routes', function () {
         ->assertRedirect('/publicaciones/acervo');
 });
 
-test('publication with only image attachments renders pinterest gallery and hides documents section', function () {
+test('publication with only image attachments renders unified gallery and hides documents section', function () {
     $post = Post::factory()->create([
         'type' => PostType::Noticia,
         'title' => 'Galería Fotográfica del Evento',
-        'slug' => 'galeria-fotografica-evento',
     ]);
 
     $firstImage = $post->addMedia(UploadedFile::fake()->image('foto-uno.jpg', 800, 1200))
@@ -138,10 +187,11 @@ test('publication with only image attachments renders pinterest gallery and hide
     $secondImage = $post->addMedia(UploadedFile::fake()->image('foto-dos.png', 1200, 800))
         ->toMediaCollection('attachments');
 
-    $response = $this->get('/publicaciones/noticias/galeria-fotografica-evento');
+    $response = $this->get('/publicaciones/noticias/'.$post->id);
 
     $response->assertStatus(200);
-    $response->assertSee('data-vue="publications/media-gallery"', false);
+    $response->assertSee('data-media-gallery', false);
+    $response->assertDontSee('data-vue="publications/media-gallery"', false);
     $response->assertSee('Galería Multimedia');
     $response->assertSee('foto-uno.jpg');
     $response->assertSee('foto-dos.png');
@@ -155,16 +205,16 @@ test('publication with only video attachments renders video gallery and hides do
     $post = Post::factory()->create([
         'type' => PostType::Aviso,
         'title' => 'Video Informativo Sindical',
-        'slug' => 'video-informativo-sindical',
     ]);
 
     $video = $post->addMedia(UploadedFile::fake()->create('mensaje-corto.mp4', 512, 'video/mp4'))
         ->toMediaCollection('attachments');
 
-    $response = $this->get('/publicaciones/avisos/video-informativo-sindical');
+    $response = $this->get('/publicaciones/avisos/'.$post->id);
 
     $response->assertStatus(200);
-    $response->assertSee('data-vue="publications/media-gallery"', false);
+    $response->assertSee('data-media-gallery', false);
+    $response->assertDontSee('data-vue="publications/media-gallery"', false);
     $response->assertSee('<video', false);
     $response->assertSee($video->getUrl().'#t=0.001', false);
     $response->assertSee(route('publications.attachment.download', $video->id), false);
@@ -175,7 +225,6 @@ test('publication of any type separates multimedia gallery from document attachm
     $post = Post::factory()->create([
         'type' => $type,
         'title' => 'Publicación Mixta '.$type->getLabel(),
-        'slug' => 'publicacion-mixta-'.$type->getSlug(),
     ]);
 
     $image = $post->addMedia(UploadedFile::fake()->image('primera.webp', 900, 1200))
@@ -185,10 +234,11 @@ test('publication of any type separates multimedia gallery from document attachm
     $video = $post->addMedia(UploadedFile::fake()->create('clip-segundo.webm', 400, 'video/webm'))
         ->toMediaCollection('attachments');
 
-    $response = $this->get('/publicaciones/'.$type->getSlug().'/'.$post->slug);
+    $response = $this->get('/publicaciones/'.$type->getSlug().'/'.$post->id);
 
     $response->assertStatus(200);
-    $response->assertSee('data-vue="publications/media-gallery"', false);
+    $response->assertSee('data-media-gallery', false);
+    $response->assertDontSee('data-vue="publications/media-gallery"', false);
     $response->assertSee('Galería Multimedia');
     $response->assertSee('Archivos Adjuntos y Documentación');
     $response->assertSeeInOrder([
@@ -216,15 +266,15 @@ test('publication with only pdf attachment does not render multimedia gallery', 
     $post = Post::factory()->create([
         'type' => PostType::Contratos,
         'title' => 'Contrato Colectivo PDF',
-        'slug' => 'contrato-colectivo-pdf',
     ]);
 
     $post->addMedia(UploadedFile::fake()->create('contrato-2026.pdf', 300, 'application/pdf'))
         ->toMediaCollection('attachments');
 
-    $response = $this->get('/publicaciones/contratos/contrato-colectivo-pdf');
+    $response = $this->get('/publicaciones/contratos/'.$post->id);
 
     $response->assertStatus(200);
+    $response->assertDontSee('data-media-gallery', false);
     $response->assertDontSee('data-vue="publications/media-gallery"', false);
     $response->assertDontSee('Galería Multimedia');
     $response->assertSee('Archivos Adjuntos y Documentación');

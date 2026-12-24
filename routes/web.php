@@ -8,10 +8,15 @@ use App\Http\Controllers\TransparencyRecordMediaController;
 use App\Http\Controllers\UserBulkImportController;
 use App\Http\Controllers\UserDocumentController;
 use App\Http\Controllers\VoluntarySavingsDocumentController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 require __DIR__.'/landing.php';
 
@@ -97,7 +102,15 @@ Route::get('/storage/{path}', function (string $path) {
     return response()->file($fullPath, [
         'Cache-Control' => 'public, max-age=86400, must-revalidate',
     ]);
-})->where('path', '.*')->name('public.storage');
+})->where('path', '.*')
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        PreventRequestForgery::class,
+    ])
+    ->name('public.storage');
 
 Route::middleware(['web', 'auth'])->get('/portal/maintenance/clear', function () {
     if (! auth()->user()?->isAdmin()) {

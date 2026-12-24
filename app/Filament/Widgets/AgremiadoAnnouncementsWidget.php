@@ -14,6 +14,7 @@ use Filament\Support\Enums\Width;
 use Filament\Widgets\Widget;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class AgremiadoAnnouncementsWidget extends Widget implements HasActions, HasSchemas
 {
@@ -32,6 +33,11 @@ class AgremiadoAnnouncementsWidget extends Widget implements HasActions, HasSche
      * @var array<int, ?Post>
      */
     protected array $resolvedAnnouncements = [];
+
+    /**
+     * @var array<int, array{gallery: array<int, array<string, mixed>>, documents: \Illuminate\Support\Collection<int, Media>}>
+     */
+    protected array $resolvedPartitions = [];
 
     public static function canView(): bool
     {
@@ -55,7 +61,7 @@ class AgremiadoAnnouncementsWidget extends Widget implements HasActions, HasSche
             ->modalContent(function (array $arguments): View {
                 $post = $this->resolveAnnouncement($arguments['post'] ?? null);
                 $partitioned = $post
-                    ? app(PostAttachmentGalleryService::class)->partitionForPost($post)
+                    ? $this->resolvePartition($post)
                     : ['gallery' => [], 'documents' => collect()];
 
                 return view('filament.widgets.partials.announcement-modal', [
@@ -67,7 +73,7 @@ class AgremiadoAnnouncementsWidget extends Widget implements HasActions, HasSche
             ->modalWidth(function (array $arguments): Width {
                 $post = $this->resolveAnnouncement($arguments['post'] ?? null);
                 $hasGallery = $post
-                    && app(PostAttachmentGalleryService::class)->partitionForPost($post)['gallery'] !== [];
+                    && $this->resolvePartition($post)['gallery'] !== [];
 
                 return $hasGallery ? Width::ThreeExtraLarge : Width::TwoExtraLarge;
             })
@@ -117,5 +123,17 @@ class AgremiadoAnnouncementsWidget extends Widget implements HasActions, HasSche
         }
 
         return $this->resolvedAnnouncements[$id];
+    }
+
+    /**
+     * @return array{gallery: array<int, array<string, mixed>>, documents: \Illuminate\Support\Collection<int, Media>}
+     */
+    protected function resolvePartition(Post $post): array
+    {
+        if (! array_key_exists($post->id, $this->resolvedPartitions)) {
+            $this->resolvedPartitions[$post->id] = app(PostAttachmentGalleryService::class)->partitionForPost($post);
+        }
+
+        return $this->resolvedPartitions[$post->id];
     }
 }

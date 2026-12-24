@@ -6,7 +6,6 @@ use App\Enums\PostType;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Post>
@@ -20,15 +19,11 @@ class PostFactory extends Factory
      */
     public function definition(): array
     {
-        $title = fake()->sentence();
-
         return [
             'author_id' => User::factory(),
             'type' => fake()->randomElement(PostType::cases()),
-            'title' => $title,
-            'slug' => Str::slug($title),
+            'title' => fake()->sentence(),
             'content' => fake()->paragraphs(3, true),
-            'thumbnail' => fake()->optional()->imageUrl(),
             'expires_at' => fake()->optional()->dateTimeBetween('+1 week', '+1 year'),
         ];
     }

@@ -11,7 +11,7 @@ test('post factory creates a post correctly', function () {
     expect($post)->toBeInstanceOf(Post::class);
     expect($post->author)->toBeInstanceOf(User::class);
     expect($post->title)->toBeString();
-    expect($post->slug)->toBeString();
+    expect($post->slug)->toBeNull();
     expect($post->type)->toBeInstanceOf(PostType::class);
     expect($post->content)->toBeString();
 });
@@ -27,6 +27,10 @@ test('post isExpired method works correctly', function () {
         'expires_at' => now()->subDay(),
     ]);
 
+    $expiresTodayPost = Post::factory()->create([
+        'expires_at' => today(),
+    ]);
+
     $activePost = Post::factory()->create([
         'expires_at' => now()->addDay(),
     ]);
@@ -36,6 +40,7 @@ test('post isExpired method works correctly', function () {
     ]);
 
     expect($expiredPost->isExpired())->toBeTrue();
+    expect($expiresTodayPost->isExpired())->toBeFalse();
     expect($activePost->isExpired())->toBeFalse();
     expect($neverExpiresPost->isExpired())->toBeFalse();
 });

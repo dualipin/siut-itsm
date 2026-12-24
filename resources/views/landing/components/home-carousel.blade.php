@@ -21,12 +21,12 @@
             <span class="text-xs text-white/70">{{ $slide->created_at->translatedFormat('d M, Y') }}</span>
           </div>
           <h2 class="text-xl sm:text-2xl md:text-3xl font-black mb-2 line-clamp-2 leading-snug">
-            <a href="{{ route('publications.show', ['type' => $slide->type_slug, 'slug' => $slide->slug]) }}" class="hover:text-primary transition-colors">
+            <a href="{{ route('publications.show', ['type' => $slide->type_slug, 'post' => $slide]) }}" class="hover:text-primary transition-colors">
               {{ $slide->title }}
             </a>
           </h2>
           <p class="text-xs sm:text-sm text-white/80 line-clamp-2 mb-4 leading-relaxed">{{ Str::limit(strip_tags($slide->content), 140) }}</p>
-          <a href="{{ route('publications.show', ['type' => $slide->type_slug, 'slug' => $slide->slug]) }}"
+          <a href="{{ route('publications.show', ['type' => $slide->type_slug, 'post' => $slide]) }}"
              class="btn btn-sm btn-primary rounded-xl font-semibold inline-flex items-center gap-1.5 shadow-sm">
             <span>Leer publicación</span>
             <i class="bi bi-arrow-right text-xs"></i>
@@ -48,7 +48,7 @@
     <div class="carousel-item relative w-full">
       <img
         alt="Default Slide"
-        src="https://img.daisyui.com/images/stock/photo-1625726411847-8cbb60cc71e6.webp"
+        src="{{ asset('assets/images/about_2-min.jpg') }}"
         class="w-full h-100 object-cover" />
       <div class="absolute bottom-10 left-10 right-10 bg-black/50 text-white p-5 rounded-box">
         <h2 class="text-2xl font-bold mb-2">Bienvenido a OST-SIUT-ITSM</h2>

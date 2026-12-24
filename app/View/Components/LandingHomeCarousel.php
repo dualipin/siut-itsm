@@ -21,9 +21,10 @@ class LandingHomeCarousel extends Component
      */
     public function __construct()
     {
-        $this->slides = Post::whereNull('expires_at')
-            ->orWhere('expires_at', '>', now())
-            ->orderBy('created_at', 'desc')
+        $this->slides = Post::query()
+            ->active()
+            ->with('media')
+            ->latest('created_at')
             ->limit(5)
             ->get();
     }

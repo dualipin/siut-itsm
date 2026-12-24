@@ -21,9 +21,7 @@ class Post extends Model implements HasMedia
         'author_id',
         'type',
         'title',
-        'slug',
         'content',
-        'thumbnail',
         'expires_at',
     ];
 
@@ -31,50 +29,6 @@ class Post extends Model implements HasMedia
         'type' => PostType::class,
         'expires_at' => 'date',
     ];
-
-    /**
-     * Boot model to automatically ensure a unique slug when creating a post.
-     */
-    protected static function booted(): void
-    {
-        static::creating(function (Post $post): void {
-            if (blank($post->slug)) {
-                $post->slug = static::generateUniqueSlug($post->title);
-
-                return;
-            }
-
-            if (static::query()->where('slug', $post->slug)->exists()) {
-                $post->slug = static::generateUniqueSlug($post->slug);
-            }
-        });
-    }
-
-    /**
-     * Generate a unique URL-friendly slug from the given title.
-     */
-    public static function generateUniqueSlug(?string $title, ?int $ignoreId = null): string
-    {
-        $baseSlug = Str::slug($title ?? '');
-
-        if ($baseSlug === '') {
-            $baseSlug = 'publicacion';
-        }
-
-        $baseSlug = rtrim(substr($baseSlug, 0, 240), '-') ?: 'publicacion';
-        $slug = $baseSlug;
-        $count = 1;
-
-        while (static::query()
-            ->where('slug', $slug)
-            ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
-            ->exists()) {
-            $slug = "{$baseSlug}-{$count}";
-            $count++;
-        }
-
-        return $slug;
-    }
 
     /**
      * Get the author that owns the post.
@@ -89,7 +43,7 @@ class Post extends Model implements HasMedia
      */
     public function isExpired(): bool
     {
-        return $this->expires_at !== null && $this->expires_at->isPast();
+        return $this->expires_at !== null && $this->expires_at->lt(today());
     }
 
     /**
@@ -112,12 +66,35 @@ class Post extends Model implements HasMedia
     {
         return $query->where(function ($q) {
             $q->whereNull('expires_at')
-                ->orWhere('expires_at', '>=', now()->toDateString());
+                ->orWhere('expires_at', '>=', today()->toDateString());
         });
     }
 
     /**
-     * Get the thumbnail URL (from media library, external URL, or local storage fallback).
+     * Render sanitized HTML content, preserving paragraph breaks for plain text posts.
+     */
+    public function renderedContent(): string
+    {
+        $rawContent = trim((string) ($this->content ?? ''));
+
+        if ($rawContent === '') {
+            return '';
+        }
+
+        $hasHtmlMarkup = (bool) preg_match('/<[a-z][\s\S]*>/i', $rawContent);
+
+        if ($hasHtmlMarkup) {
+            return Str::sanitizeHtml($rawContent);
+        }
+
+        return collect(preg_split("/\r\n\r\n|\n\n|\r\r/", $rawContent) ?: [])
+            ->filter(static fn (string $paragraph): bool => trim($paragraph) !== '')
+            ->map(static fn (string $paragraph): string => '<p>'.nl2br(e(trim($paragraph))).'</p>')
+            ->implode('');
+    }
+
+    /**
+     * Get the thumbnail URL (from media library, external URL, or local fallback).
      */
     public function getThumbnailUrlAttribute(): string
     {
@@ -134,7 +111,7 @@ class Post extends Model implements HasMedia
             return Storage::url($this->thumbnail);
         }
 
-        return 'https://img.daisyui.com/images/stock/photo-1625726411847-8cbb60cc71e6.webp';
+        return asset('assets/images/about_2-min.jpg');
     }
 
     /**

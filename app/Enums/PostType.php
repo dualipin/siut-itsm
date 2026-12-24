@@ -97,4 +97,15 @@ enum PostType: string implements HasLabel
             default => null,
         };
     }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function slugs(): array
+    {
+        return array_map(
+            static fn (self $type): string => $type->getSlug(),
+            self::cases(),
+        );
+    }
 }

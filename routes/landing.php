@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PostType;
 use App\Enums\TransparencyRecordType;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FinancialReportController;
@@ -9,7 +10,6 @@ use App\Http\Controllers\PublicationController;
 use App\Http\Controllers\PublicTransparencyController;
 use App\Http\Controllers\RegistrationController;
 use App\Models\AnnualPetition;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -66,18 +66,13 @@ Route::get('/transparencia/registros/{record}/documentos/{media}/descargar', [Pu
 // Publicaciones (Posts)
 Route::get('/publicaciones', [PublicationController::class, 'index'])->name('publications.index');
 Route::get('/publicaciones/adjuntos/{media}', [PublicationController::class, 'downloadAttachment'])->name('publications.attachment.download');
-
-// Named routes for each PostType
-Route::get('/publicaciones/noticias', fn (Request $request) => app(PublicationController::class)->type($request, 'noticias'))->name('publications.noticias');
-Route::get('/publicaciones/avisos', fn (Request $request) => app(PublicationController::class)->type($request, 'avisos'))->name('publications.avisos');
-Route::get('/publicaciones/gestiones', fn (Request $request) => app(PublicationController::class)->type($request, 'gestiones'))->name('publications.gestiones');
-Route::get('/publicaciones/contratos', fn (Request $request) => app(PublicationController::class)->type($request, 'contratos'))->name('publications.contratos');
-Route::get('/publicaciones/formatos', fn (Request $request) => app(PublicationController::class)->type($request, 'formatos'))->name('publications.formatos');
-Route::get('/publicaciones/acervo', fn (Request $request) => app(PublicationController::class)->type($request, 'acervo'))->name('publications.acervo');
-
-// Dynamic routes
-Route::get('/publicaciones/{type}', [PublicationController::class, 'type'])->name('publications.type');
-Route::get('/publicaciones/{type}/{slug}', [PublicationController::class, 'show'])->name('publications.show');
+Route::get('/publicaciones/{type}', [PublicationController::class, 'type'])
+    ->whereIn('type', PostType::slugs())
+    ->name('publications.type');
+Route::get('/publicaciones/{type}/{post}', [PublicationController::class, 'show'])
+    ->whereIn('type', PostType::slugs())
+    ->whereNumber('post')
+    ->name('publications.show');
 
 // Legacy redirects
 Route::redirect('/sindicato/recursos/formatos', '/publicaciones/formatos');

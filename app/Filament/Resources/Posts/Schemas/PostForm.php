@@ -3,15 +3,14 @@
 namespace App\Filament\Resources\Posts\Schemas;
 
 use App\Enums\PostType;
-use App\Models\Post;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Carbon;
 
 class PostForm
 {
@@ -29,18 +28,7 @@ class PostForm
                 TextInput::make('title')
                     ->label('Título de la Publicación')
                     ->required()
-                    ->live(onBlur: true)
-                    ->afterStateUpdated(function (Set $set, ?string $state, string $operation): void {
-                        if ($operation === 'create') {
-                            $set('slug', filled($state) ? Post::generateUniqueSlug($state) : null);
-                        }
-                    }),
-                TextInput::make('slug')
-                    ->label('Identificador URL (Slug)')
-                    ->disabled()
-                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
-                    ->maxLength(255)
-                    ->helperText('Se genera automáticamente a partir del título.'),
+                    ->maxLength(255),
                 RichEditor::make('content')
                     ->label('Contenido de la Publicación')
                     ->required()
@@ -51,6 +39,7 @@ class PostForm
                     ->disk('public')
                     ->visibility('public')
                     ->image()
+                    ->maxSize(10240)
                     ->downloadable()
                     ->openable()
                     ->required()
@@ -59,7 +48,7 @@ class PostForm
                     ]),
                 DatePicker::make('expires_at')
                     ->label('Fecha de expiración')
-                    ->minDate(now())
+                    ->minDate(fn (string $operation): ?Carbon => $operation === 'create' ? today() : null)
                     ->helperText('La publicación expirará después de esta fecha.'),
                 SpatieMediaLibraryFileUpload::make('attachments')
                     ->label('Archivos Adjuntos')
@@ -67,6 +56,30 @@ class PostForm
                     ->disk('public')
                     ->visibility('public')
                     ->multiple()
+                    ->maxFiles(15)
+                    ->maxParallelUploads(2)
+                    ->maxSize(10240)
+                    ->acceptedFileTypes([
+                        'image/jpeg',
+                        'image/png',
+                        'image/webp',
+                        'image/gif',
+                        'image/avif',
+                        'image/bmp',
+                        'video/mp4',
+                        'video/webm',
+                        'video/ogg',
+                        'video/quicktime',
+                        'application/pdf',
+                        'application/msword',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        'application/vnd.ms-excel',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'application/vnd.ms-powerpoint',
+                        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                        'application/zip',
+                        'application/x-zip-compressed',
+                    ])
                     ->reorderable()
                     ->downloadable()
                     ->openable()
