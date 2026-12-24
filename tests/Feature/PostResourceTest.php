@@ -160,7 +160,20 @@ test('posts table and edit page work with public thumbnail and attachments', fun
     $this->get($thumbnailPath)->assertOk();
 
     Livewire::test(EditPost::class, ['record' => $post->getRouteKey()])
-        ->assertOk();
+        ->assertOk()
+        ->tap(function ($test): void {
+            $form = $test->instance()->form;
+            $thumbnailField = $form->getFlatFields()['thumbnail'];
+            $attachmentsField = $form->getFlatFields()['attachments'];
+
+            $thumbnailFiles = $thumbnailField->getUploadedFiles();
+            $attachmentFiles = $attachmentsField->getUploadedFiles();
+
+            expect($thumbnailFiles)->toHaveCount(1)
+                ->and(collect($thumbnailFiles)->first()['url'])->toStartWith('/storage/')
+                ->and($attachmentFiles)->toHaveCount(1)
+                ->and(collect($attachmentFiles)->first()['url'])->toStartWith('/storage/');
+        });
 });
 
 test('migration moves post media from local disk to public disk without touching private user media', function (): void {

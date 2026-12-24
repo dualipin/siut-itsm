@@ -11,6 +11,8 @@ use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PostForm
 {
@@ -40,6 +42,7 @@ class PostForm
                     ->visibility('public')
                     ->image()
                     ->maxSize(10240)
+                    ->getUploadedFileUsing(static fn (SpatieMediaLibraryFileUpload $component, string $file): ?array => self::resolveUploadedMediaFile($component, $file))
                     ->downloadable()
                     ->openable()
                     ->required()
@@ -81,10 +84,46 @@ class PostForm
                         'application/x-zip-compressed',
                     ])
                     ->reorderable()
+                    ->getUploadedFileUsing(static fn (SpatieMediaLibraryFileUpload $component, string $file): ?array => self::resolveUploadedMediaFile($component, $file))
                     ->downloadable()
                     ->openable()
                     ->helperText('Las imágenes y videos adjuntos se mostrarán automáticamente en formato galería tipo Pinterest. Los documentos (PDF, Word, Excel, etc.) aparecerán como archivos descargables.')
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Resolve uploaded media metadata with a relative same-origin URL so FilePond
+     * avoids CORS failures across localhost/127.0.0.1 or www/apex domains.
+     *
+     * @return array{name: string, size: int|null, type: string|null, url: string|null}|null
+     */
+    protected static function resolveUploadedMediaFile(SpatieMediaLibraryFileUpload $component, string $file): ?array
+    {
+        if (! $component->getRecord()) {
+            return null;
+        }
+
+        /** @var ?Media $media */
+        $media = $component->getRecord()->getRelationValue('media')->firstWhere('uuid', $file);
+
+        if (! $media instanceof Media) {
+            return null;
+        }
+
+        $conversion = $component->getConversion();
+        $url = ($conversion && $media->hasGeneratedConversion($conversion))
+            ? $media->getUrl($conversion)
+            : $media->getUrl();
+
+        $parsed = parse_url($url);
+        $relativeUrl = ($parsed['path'] ?? '').(isset($parsed['query']) ? '?'.$parsed['query'] : '');
+
+        return [
+            'name' => $media->getAttributeValue('name') ?? $media->getAttributeValue('file_name'),
+            'size' => $media->getAttributeValue('size'),
+            'type' => $media->getAttributeValue('mime_type'),
+            'url' => Str::sanitizeUrl($relativeUrl),
+        ];
     }
 }
